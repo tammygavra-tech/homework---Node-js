@@ -2,7 +2,7 @@ import { books, users } from '../db.js'
 
 let booksList = books
 
-export const getAllBooks = (req, res) => {
+export const getAllBooks = (req, res, next) => {
     const name = req.query.name || ""
     const page = +req.query.page || 1
     const limit = +req.query.limit || 10
@@ -12,16 +12,16 @@ export const getAllBooks = (req, res) => {
     res.status(200).json(filteredBooks.slice(start, start + limit))
 }
 
-export const getBookById = (req, res) => {
+export const getBookById = (req, res, next) => {
     const id = +req.params.id
     const book = booksList.find(b => b.id === id)
     if (!book) {
-        return res.status(404).json({ error: "book not found" })
+        return next({ status: 404, message: "book not found" })
     }
     return res.status(200).json(book)
 }
 
-export const createBook = (req, res) => {
+export const createBook = (req, res, next) => {
     const b = {
         id: req.body.id,
         name: req.body.name,
@@ -34,11 +34,11 @@ export const createBook = (req, res) => {
     res.status(201).json(b)
 }
 
-export const updateBook = (req, res) => {
+export const updateBook = (req, res, next) => {
     const id = +req.params.id
     const book = booksList.find(b => b.id === id)
     if (!book) {
-        return res.status(404).json({ error: "book not found" })
+        return next({ status: 404, message: "book not found" })
     }
     book.name = req.body.name
     book.category = req.body.category
@@ -46,18 +46,18 @@ export const updateBook = (req, res) => {
     return res.status(200).json(book)
 }
 
-export const borrowBook = (req, res) => {
+export const borrowBook = (req, res, next) => {
     const id = +req.params.id
     const book = booksList.find(b => b.id === id)
     if (!book) {
-        return res.status(404).json({ error: "book not found" })
+        return next({ status: 404, message: "book not found" })
     }
     const user = users.find(u => u.id === req.body.customerId)
     if (!user) {
-        return res.status(404).json({ error: "user not found" })
+        return next({ status: 404, message: "user not found" })
     }
     if (book.isBorrowed) {
-        return res.status(400).json({ error: "book is already borrowed" })
+        return next({ status: 400, message: "book is already borrowed" })
     }
     book.borrows.push({ date: new Date(), customerId: user.id })
     book.isBorrowed = true
@@ -65,12 +65,13 @@ export const borrowBook = (req, res) => {
     return res.status(200).json(book)
 }
 
-export const returnBook = (req, res) => {
+export const returnBook = (req, res, next) => {
     const id = +req.params.id
     const book = booksList.find(b => b.id === id)
     if (!book) {
-        return res.status(404).json({ error: "book not found" })
+        return next({ status: 404, message: "book not found" })
     }
+    // המשתמש ששאל את הספר נמצא בהשאלה האחרונה
     const lastBorrow = book.borrows[book.borrows.length - 1]
     if (lastBorrow) {
         const user = users.find(u => u.id === lastBorrow.customerId)
@@ -82,11 +83,11 @@ export const returnBook = (req, res) => {
     return res.status(200).json(book)
 }
 
-export const deleteBook = (req, res) => {
+export const deleteBook = (req, res, next) => {
     const id = +req.params.id
     const book = booksList.find(b => b.id === id)
     if (!book) {
-        return res.status(404).json({ error: "book not found" })
+        return next({ status: 404, message: "book not found" })
     }
     booksList = booksList.filter((b) => b.id !== id)
     return res.status(200).json(booksList)

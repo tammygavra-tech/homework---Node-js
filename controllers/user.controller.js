@@ -1,13 +1,13 @@
 import { users } from '../db.js'
 
-export const getAllUsers = (req, res) => {
+export const getAllUsers = (req, res, next) => {
     res.status(200).json(users)
 }
 
-export const signUp = (req, res) => {
+export const signUp = (req, res, next) => {
     const exists = users.find(u => u.email === req.body.email)
     if (exists) {
-        return res.status(400).json({ error: "email already exists" })
+        return next({ status: 400, message: "email already exists" })
     }
     const u = {
         id: users.length + 1,
@@ -20,10 +20,10 @@ export const signUp = (req, res) => {
     return res.status(201).json(u)
 }
 
-export const signIn = (req, res) => {
+export const signIn = (req, res, next) => {
     const user = users.find(u => u.email === req.body.email && u.password === req.body.password)
     if (!user) {
-        return res.status(401).json({ error: "wrong email or password" })
+        return next({ status: 401, message: "wrong email or password" })
     }
     return res.status(200).json(user)
 }
