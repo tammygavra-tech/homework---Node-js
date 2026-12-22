@@ -3,7 +3,10 @@ export const notFound = (req, res, next) => {
 }
 
 export const errorHandler = (err, req, res, next) => {
-    const status = err.status || 500
+    let status = err.status || 500
+    if (err.name === 'CastError' || err.name === 'ValidationError') {
+        status = 400
+    }
     const message = err.message || 'Internal Server Error'
     const type = status === 500 ? 'server error' : 'client error'
 

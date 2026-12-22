@@ -3,11 +3,14 @@ import bookRoute from './routes/book.route.js'
 import userRoute from './routes/user.route.js'
 import { addCurrentDate, printGetDate, closedDays } from './middlewares/date.middleware.js'
 import { notFound, errorHandler } from './middlewares/error.middleware.js'
+import { connectDB } from './config/db.js'
 
 import cors from 'cors'
 import morgan from 'morgan'
 
 const app = express()
+
+connectDB()
 
 const port = 5000
 
