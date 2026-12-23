@@ -1,12 +1,14 @@
+// התחברות למסד הנתונים MONGODB בעזרת MONGOOSE
 import mongoose from 'mongoose'
 
-const MONGO_URI = "mongodb://tammygavra_db_user:<password>@ac-iwkmj5d-shard-00-00.bmmvyvu.mongodb.net:27017,ac-iwkmj5d-shard-00-01.bmmvyvu.mongodb.net:27017,ac-iwkmj5d-shard-00-02.bmmvyvu.mongodb.net:27017/libraryDB?tls=true&authSource=admin"
-export const connectDB = async () => {    
-try {
+export const connectDB = async () => {
+    // כתובת ההתחברות נמצאת בקובץ .env - כך הסיסמה לא עולה ל-GitHub
+    // קוראים אותה בתוך הפונקציה, אחרי ש dotenv.config() כבר רץ ב app.js
+    const MONGO_URI = process.env.MONGO_URI
+    try {
         await mongoose.connect(MONGO_URI)
         console.log('MongoDB connected successfully')
-    } 
-    catch (err) {
+    } catch (err) {
         console.error(err.message)
     }
-    }
+}

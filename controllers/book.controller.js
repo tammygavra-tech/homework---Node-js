@@ -1,6 +1,10 @@
+// כל הפונקציות הלוגיות שקשורות לאישות BOOK
+// כל הקריאות ל DB
 import Book from '../models/book.model.js'
-import { users } from '../db.js'
+import User from '../models/user.model.js'
 
+// קבלת כל הספרים, עם חיפוש לפי שם ודפדוף
+// http://localhost:5000/books?name=עולם&page=1&limit=2
 export const getAllBooks = async (req, res, next) => {
     const name = req.query.name || ""
     const page = +req.query.page || 1
@@ -15,6 +19,8 @@ export const getAllBooks = async (req, res, next) => {
     }
 }
 
+// קבלת ספר לפי קוד
+// הקוד הוא _id שמונגו יוצר לבד
 export const getBookById = async (req, res, next) => {
     const id = req.params.id
     try {
@@ -28,6 +34,7 @@ export const getBookById = async (req, res, next) => {
     }
 }
 
+// הוספת ספר
 export const createBook = async (req, res, next) => {
     try {
         const b = new Book({
@@ -43,6 +50,7 @@ export const createBook = async (req, res, next) => {
     }
 }
 
+// עדכון ספר - בלי שדות ההשאלה
 export const updateBook = async (req, res, next) => {
     const id = req.params.id
     const update = {
@@ -52,6 +60,7 @@ export const updateBook = async (req, res, next) => {
         author: req.body.author
     }
     try {
+        // new: true - מחזיר את הספר אחרי העדכון ולא לפניו
         const book = await Book.findByIdAndUpdate(id, update, { new: true })
         if (!book) {
             return next({ status: 404, message: "book not found" })
@@ -62,14 +71,19 @@ export const updateBook = async (req, res, next) => {
     }
 }
 
+// ביצוע השאלה - מעדכן גם את המשתמש
+// מותר למנהל, או למשתמש שמשאיל לעצמו (קוד זהה לקוד שבטוקן)
 export const borrowBook = async (req, res, next) => {
     const id = req.params.id
+    if (req.user.role !== 'admin' && req.user.id !== req.body.customerId) {
+        return next({ status: 403, message: "you can borrow only for yourself" })
+    }
     try {
         const book = await Book.findById(id)
         if (!book) {
             return next({ status: 404, message: "book not found" })
         }
-        const user = users.find(u => u.id === req.body.customerId)
+        const user = await User.findById(req.body.customerId)
         if (!user) {
             return next({ status: 404, message: "user not found" })
         }
@@ -78,14 +92,17 @@ export const borrowBook = async (req, res, next) => {
         }
         book.borrows.push({ date: new Date(), customerId: user.id })
         book.isBorrowed = true
+        // save - שומר במסד הנתונים את השינויים שעשינו באובייקט
         await book.save()
         user.borrowedBooks.push(id)
+        await user.save()
         return res.status(200).json(book)
     } catch (err) {
         return next(err)
     }
 }
 
+// ביצוע החזרה - מעדכן גם את המשתמש
 export const returnBook = async (req, res, next) => {
     const id = req.params.id
     try {
@@ -93,11 +110,13 @@ export const returnBook = async (req, res, next) => {
         if (!book) {
             return next({ status: 404, message: "book not found" })
         }
+        // המשתמש ששאל את הספר נמצא בהשאלה האחרונה
         const lastBorrow = book.borrows[book.borrows.length - 1]
         if (lastBorrow) {
-            const user = users.find(u => u.id === lastBorrow.customerId)
+            const user = await User.findById(lastBorrow.customerId)
             if (user) {
                 user.borrowedBooks = user.borrowedBooks.filter(bookId => bookId !== id)
+                await user.save()
             }
         }
         book.isBorrowed = false
@@ -108,6 +127,7 @@ export const returnBook = async (req, res, next) => {
     }
 }
 
+// מחיקת ספר לפי קוד
 export const deleteBook = async (req, res, next) => {
     const id = req.params.id
     try {
